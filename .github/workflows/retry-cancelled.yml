@@ -27,9 +27,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           RUN_ID: ${{ github.event.workflow_run.id }}
-          NEXT_ATTEMPT: ${{ github.event.workflow_run.run_attempt + 1 }}
+          RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
         run: |
           set -euo pipefail
+          NEXT_ATTEMPT=$(( RUN_ATTEMPT + 1 ))
           jobs_json="$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/jobs?per_page=100")"
           total="$(jq '.jobs | length' <<<"$jobs_json")"
           unstarted="$(jq '[.jobs[] | select(.conclusion == "cancelled" and ((.steps // []) | length) == 0 and ((.runner_id // 0) == 0))] | length' <<<"$jobs_json")"
