@@ -1,158 +1,45 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0.75" y2="1">
-      <stop offset="0" stop-color="#061725"/>
-      <stop offset="0.52" stop-color="#0A2C3D"/>
-      <stop offset="1" stop-color="#06121E"/>
-    </linearGradient>
+  <!-- Pereval app icon: strict black & white, vector, mountain-pass emblem. -->
 
-    <radialGradient id="aura" cx="0.5" cy="0.43" r="0.62">
-      <stop offset="0" stop-color="#38D8E8" stop-opacity="0.34"/>
-      <stop offset="0.48" stop-color="#16849B" stop-opacity="0.14"/>
-      <stop offset="1" stop-color="#061725" stop-opacity="0"/>
-    </radialGradient>
+  <!-- Black field -->
+  <rect width="1024" height="1024" fill="#000000"/>
 
-    <radialGradient id="sunGlow" cx="0.5" cy="0.5" r="0.5">
-      <stop offset="0" stop-color="#FFC668" stop-opacity="0.38"/>
-      <stop offset="0.55" stop-color="#FF9B3D" stop-opacity="0.12"/>
-      <stop offset="1" stop-color="#FF9B3D" stop-opacity="0"/>
-    </radialGradient>
+  <!-- Thin orbital ring behind the emblem -->
+  <circle cx="512" cy="512" r="392" fill="none" stroke="#FFFFFF" stroke-width="7"/>
 
-    <linearGradient id="farRidge" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#2A93A9" stop-opacity="0.55"/>
-      <stop offset="1" stop-color="#0B3447" stop-opacity="0.15"/>
-    </linearGradient>
+  <!-- Sun / moon above the pass -->
+  <circle cx="512" cy="304" r="44" fill="none" stroke="#FFFFFF" stroke-width="7"/>
+  <circle cx="512" cy="304" r="20" fill="#FFFFFF"/>
 
-    <linearGradient id="peakLeft" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#62E2EE"/>
-      <stop offset="0.42" stop-color="#2CAFC7"/>
-      <stop offset="1" stop-color="#0F4B63"/>
-    </linearGradient>
+  <!-- Two snow peaks (bases run off the bottom edge) -->
+  <path d="M8 1040 L318 248 L570 1040 Z" fill="#FFFFFF"/>
+  <path d="M454 1040 L708 224 L1016 1040 Z" fill="#FFFFFF"/>
 
-    <linearGradient id="peakLeftShade" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#1E87A3"/>
-      <stop offset="1" stop-color="#082D41"/>
-    </linearGradient>
+  <!-- Black valley / the mountain pass -->
+  <path d="M512 410 L172 1040 L852 1040 Z" fill="#000000"/>
 
-    <linearGradient id="peakRight" x1="0" y1="0" x2="0.8" y2="1">
-      <stop offset="0" stop-color="#A6F5F6"/>
-      <stop offset="0.4" stop-color="#45C9DB"/>
-      <stop offset="1" stop-color="#0F526B"/>
-    </linearGradient>
+  <!-- Snow lines (negative cuts) on the left peak -->
+  <path d="M248 414 L276 376 L299 414 L321 368 L344 413 L367 378 L384 404"
+        fill="none" stroke="#000000" stroke-width="11" stroke-linejoin="miter" stroke-linecap="butt"/>
 
-    <linearGradient id="peakRightShade" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#278FA8"/>
-      <stop offset="1" stop-color="#082B3E"/>
-    </linearGradient>
+  <!-- Snow lines (negative cuts) on the right peak -->
+  <path d="M646 398 L670 362 L694 402 L717 355 L740 397 L763 365 L780 390"
+        fill="none" stroke="#000000" stroke-width="11" stroke-linejoin="miter" stroke-linecap="butt"/>
 
-    <linearGradient id="snow" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#FFFFFF"/>
-      <stop offset="1" stop-color="#BFEFF6"/>
-    </linearGradient>
+  <!-- Ridge creases -->
+  <path d="M318 248 L226 520" fill="none" stroke="#000000" stroke-width="11" stroke-linecap="square"/>
+  <path d="M708 224 L798 512" fill="none" stroke="#000000" stroke-width="11" stroke-linecap="square"/>
 
-    <linearGradient id="valley" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#071B2A"/>
-      <stop offset="1" stop-color="#05131F"/>
-    </linearGradient>
+  <!-- Road flowing out of the tunnel to the bottom edge -->
+  <path d="M466 690 C462 782 350 882 278 1040 L746 1040 C674 882 562 782 558 690 Z" fill="#FFFFFF"/>
 
-    <linearGradient id="arch" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#FFF0C7"/>
-      <stop offset="0.36" stop-color="#FFC15A"/>
-      <stop offset="1" stop-color="#FF8126"/>
-    </linearGradient>
+  <!-- Black dashed lane line on the white road -->
+  <path d="M512 704 L512 990" fill="none" stroke="#000000" stroke-width="13" stroke-dasharray="34 34"/>
 
-    <linearGradient id="road" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#FFE6AE"/>
-      <stop offset="0.28" stop-color="#FFC15A"/>
-      <stop offset="0.72" stop-color="#FF922F"/>
-      <stop offset="1" stop-color="#F06D15"/>
-    </linearGradient>
+  <!-- Tunnel arch (white ring, black opening) -->
+  <path d="M436 694 L436 584 A76 76 0 0 1 588 584 L588 694 Z" fill="#FFFFFF"/>
+  <path d="M470 694 L470 588 A42 42 0 0 1 554 588 L554 694 Z" fill="#000000"/>
 
-    <linearGradient id="roadSheen" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0"/>
-      <stop offset="0.5" stop-color="#FFF6DA" stop-opacity="0.55"/>
-      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
-    </linearGradient>
-
-    <linearGradient id="bottomFade" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#06121E" stop-opacity="0"/>
-      <stop offset="1" stop-color="#06121E" stop-opacity="0.92"/>
-    </linearGradient>
-
-    <filter id="softGlow" x="-40%" y="-40%" width="180%" height="180%">
-      <feGaussianBlur stdDeviation="22"/>
-    </filter>
-
-    <filter id="smallGlow" x="-40%" y="-40%" width="180%" height="180%">
-      <feGaussianBlur stdDeviation="8"/>
-    </filter>
-  </defs>
-
-  <!-- Background -->
-  <rect width="1024" height="1024" fill="url(#bg)"/>
-  <rect width="1024" height="1024" fill="url(#aura)"/>
-
-  <!-- Fine orbital lines behind the emblem -->
-  <g fill="none" stroke="#8FEAF2" stroke-opacity="0.10" stroke-width="2">
-    <circle cx="512" cy="506" r="376"/>
-    <circle cx="512" cy="506" r="320"/>
-  </g>
-
-  <!-- Warm light behind the pass -->
-  <circle cx="512" cy="548" r="280" fill="url(#sunGlow)"/>
-
-  <!-- Distant ridge -->
-  <path d="M58 806 L242 520 Q258 496 274 520 L372 654 L512 438 L654 648 L742 520 Q758 496 774 520 L966 806 Z"
-        fill="url(#farRidge)"/>
-
-  <!-- Left peak: lit face + shaded face -->
-  <path d="M78 806 L298 318 Q310 294 322 318 L548 806 Z" fill="url(#peakLeft)"/>
-  <path d="M310 302 L548 806 L398 806 Z" fill="url(#peakLeftShade)"/>
-
-  <!-- Left snow cap -->
-  <path d="M310 302 L226 474 L264 450 L292 492 L312 450 L342 484 L376 460 Z" fill="url(#snow)" opacity="0.97"/>
-  <path d="M310 302 L310 452 L342 484 L376 460 Z" fill="#8FDCE8" opacity="0.42"/>
-
-  <!-- Right peak: lit face + shaded face -->
-  <path d="M474 806 L694 294 Q708 268 722 294 L950 806 Z" fill="url(#peakRight)"/>
-  <path d="M712 278 L950 806 L770 806 Z" fill="url(#peakRightShade)"/>
-
-  <!-- Right snow cap -->
-  <path d="M712 278 L628 466 L664 442 L694 482 L714 440 L744 474 L778 452 Z" fill="url(#snow)" opacity="0.97"/>
-  <path d="M712 278 L712 444 L744 474 L778 452 Z" fill="#7DD3E2" opacity="0.40"/>
-
-  <!-- Carved valley / the pass -->
-  <path d="M210 992 L512 522 L814 992 Z" fill="url(#valley)"/>
-  <path d="M312 992 L512 572 L712 992 Z" fill="#04101B" opacity="0.68"/>
-
-  <!-- Subtle rim light along the valley edges -->
-  <path d="M356 816 L512 530" fill="none" stroke="#9CF2F5" stroke-opacity="0.20" stroke-width="4" stroke-linecap="round"/>
-  <path d="M668 816 L512 530" fill="none" stroke="#9CF2F5" stroke-opacity="0.13" stroke-width="4" stroke-linecap="round"/>
-
-  <!-- Glow under the tunnel arch and road -->
-  <path d="M438 676 L438 578 A74 74 0 0 1 586 578 L586 676 Z" fill="#FFAD45" opacity="0.55" filter="url(#softGlow)"/>
-  <path d="M468 668 C462 748 352 844 300 952 L724 952 C672 844 562 748 556 668 Z" fill="#FF9635" opacity="0.42" filter="url(#softGlow)"/>
-
-  <!-- Road flowing out of the tunnel -->
-  <path d="M466 664 C462 746 354 842 300 952 L724 952 C670 842 562 746 558 664 Z" fill="url(#road)"/>
-
-  <!-- Road sheen / central highlight -->
-  <path d="M492 676 C488 760 454 858 428 940 L596 940 C570 858 536 760 532 676 Z" fill="url(#roadSheen)" opacity="0.55"/>
-  <path d="M512 682 L512 944" fill="none" stroke="#FFF6DB" stroke-opacity="0.72" stroke-width="7" stroke-linecap="round" stroke-dasharray="26 30"/>
-
-  <!-- Tunnel arch ring (keyhole) -->
-  <path d="M438 676 L438 578 A74 74 0 0 1 586 578 L586 676 Z" fill="url(#arch)"/>
-  <!-- Inner tunnel opening -->
-  <path d="M470 672 L470 580 A42 42 0 0 1 554 580 L554 672 Z" fill="#061725"/>
-  <!-- Warm inner rim light -->
-  <path d="M470 672 L470 580 A42 42 0 0 1 554 580 L554 672" fill="none" stroke="#FFE6AE" stroke-opacity="0.72" stroke-width="5"/>
-  <!-- Soft reflection inside the opening -->
-  <ellipse cx="512" cy="606" rx="24" ry="34" fill="#FFB14F" opacity="0.20" filter="url(#smallGlow)"/>
-
-  <!-- Bottom vignette for depth -->
-  <rect y="812" width="1024" height="212" fill="url(#bottomFade)"/>
-
-  <!-- Small signal spark above the pass -->
-  <circle cx="512" cy="432" r="10" fill="#FFE6AE"/>
-  <circle cx="512" cy="432" r="24" fill="none" stroke="#FFD48A" stroke-opacity="0.35" stroke-width="3"/>
+  <!-- White threshold line at the bottom of the inner tunnel opening -->
+  <path d="M470 684 L554 684" fill="none" stroke="#FFFFFF" stroke-width="0"/>
 </svg>
