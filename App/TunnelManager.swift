@@ -107,10 +107,16 @@ final class TunnelManager {
             }
             DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 3, execute: timeout)
 
-            session.sendProviderMessage(payload) { response in
+            do {
+                try session.sendProviderMessage(payload) { response in
+                    guard gate.close() else { return }
+                    timeout.cancel()
+                    continuation.resume(returning: response)
+                }
+            } catch {
                 guard gate.close() else { return }
                 timeout.cancel()
-                continuation.resume(returning: response)
+                continuation.resume(throwing: error)
             }
         }
     }

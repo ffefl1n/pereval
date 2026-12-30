@@ -74,6 +74,13 @@ jobs:
       - name: Build HevSocks5Tunnel.xcframework
         run: bash Scripts/build_hev.sh "$HEV_VERSION"
 
+      - name: Save native frameworks cache
+        if: steps.frameworks-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: Frameworks
+          key: frameworks-${{ runner.os }}-${{ runner.arch }}-libxray-${{ env.LIBXRAY_VERSION }}-hev-${{ env.HEV_VERSION }}
+
       - name: Verify bundled inputs
         run: |
           set -euo pipefail

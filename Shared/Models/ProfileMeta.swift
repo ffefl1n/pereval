@@ -75,13 +75,13 @@ struct ProfileMeta: Codable, Identifiable, Hashable, Sendable {
         let net = network?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ?? ""
 
         switch (proto, net.isEmpty) {
-        case (proto?, false):
+        case let (name?, false):
             if net == "tcp" || net == "raw" {
-                return proto
+                return name
             }
-            return "\(proto) · \(net.uppercased())"
-        case (proto?, true):
-            return proto
+            return "\(name) · \(net.uppercased())"
+        case let (name?, true):
+            return name
         case (nil, false):
             return net.uppercased()
         default:
