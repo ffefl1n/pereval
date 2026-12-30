@@ -117,14 +117,14 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         redirectStandardStreamsToCoreLog()
         CoreLog.appendHeader("startTunnel")
 
-        if isStopping {
+        if isStopping() {
             completionHandler(nil)
             return
         }
 
         do {
             let prepared = try prepareStart()
-            if isStopping {
+            if isStopping() {
                 completionHandler(nil)
                 return
             }
@@ -144,7 +144,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
             markXrayStarted()
             CoreLog.appendHeader("Xray-core запущен: \(prepared.remarks)")
 
-            if isStopping {
+            if isStopping() {
                 LibXrayBridge.stopXray()
                 markXrayStopped()
                 completionHandler(nil)
@@ -153,7 +153,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
 
             try applyTunnelNetworkSettings()
 
-            if isStopping {
+            if isStopping() {
                 LibXrayBridge.stopXray()
                 markXrayStopped()
                 completionHandler(nil)
@@ -181,7 +181,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
             hev.start(tunFD: tunFD)
 
             // Close the race where stopTunnel arrived just before hevTunnel was stored.
-            if isStopping {
+            if isStopping() {
                 hev.stop()
                 LibXrayBridge.stopXray()
                 markXrayStopped()
@@ -386,7 +386,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     // MARK: - Failure handling
 
     private func hevDidExit(code: Int32) {
-        guard !isStopping else { return }
+        guard !isStopping() else { return }
 
         let message = code == 0
             ? "Туннель HevSocks5Tunnel неожиданно остановился"
