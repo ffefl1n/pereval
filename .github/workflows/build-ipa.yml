@@ -28,7 +28,9 @@ env:
 jobs:
   build:
     name: Build Pereval (unsigned)
-    runs-on: macos-15
+    # Intel pool: less affected by the recurring macOS arm64 hosted-runner
+    # acquisition outages (jobs cancelled after ~15 min with zero steps).
+    runs-on: macos-15-intel
     timeout-minutes: 90
 
     steps:

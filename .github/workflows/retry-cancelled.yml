@@ -1,0 +1,42 @@
+name: Retry runner-acquisition failures
+
+# GitHub-hosted macOS runners occasionally cancel jobs before assigning a
+# machine (job has zero steps, runner_id 0, run conclusion "failure"). Re-run
+# such runs automatically a limited number of times; real build failures are
+# left untouched.
+
+on:
+  workflow_run:
+    workflows: ["Build unsigned IPA"]
+    types: [completed]
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  retry:
+    if: >-
+      github.event.workflow_run.conclusion == 'failure' &&
+      github.event.workflow_run.run_attempt < 6
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Re-run if the macOS job never acquired a runner
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          NEXT_ATTEMPT: ${{ github.event.workflow_run.run_attempt + 1 }}
+        run: |
+          set -euo pipefail
+          jobs_json="$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/jobs?per_page=100")"
+          total="$(jq '.jobs | length' <<<"$jobs_json")"
+          unstarted="$(jq '[.jobs[] | select(.conclusion == "cancelled" and ((.steps // []) | length) == 0 and ((.runner_id // 0) == 0))] | length' <<<"$jobs_json")"
+          echo "jobs=$total unstarted_cancelled=$unstarted"
+          if [ "$total" -gt 0 ] && [ "$unstarted" -eq "$total" ]; then
+            echo "No hosted macOS runner was acquired; rerunning failed jobs (attempt $NEXT_ATTEMPT of 6)"
+            gh run rerun "$RUN_ID" --failed
+          else
+            echo "Not a runner-acquisition failure; leaving the run as is."
+          fi
