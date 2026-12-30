@@ -116,7 +116,10 @@ jobs:
           # Extensions". If that phase was skipped, place the built appex into PlugIns
           # manually so the unsigned IPA has the correct structure.
           if [ ! -d "$APP_PATH/PlugIns/PacketTunnel.appex" ]; then
-            APPEX_PATH="$(find "$RUNNER_TEMP/Pereval.xcarchive/Products" -maxdepth 3 -name 'PacketTunnel.appex' -print -quit)"
+            APPEX_PATH="$(find "$RUNNER_TEMP/Pereval.xcarchive/Products" -name 'PacketTunnel.appex' -type d -print -quit)"
+            if [ -z "$APPEX_PATH" ]; then
+              APPEX_PATH="$(find "$RUNNER_TEMP/DerivedData/Build/Products" -name 'PacketTunnel.appex' -type d -print -quit 2>/dev/null || true)"
+            fi
             if [ -n "$APPEX_PATH" ]; then
               echo "Embedding extension manually from $APPEX_PATH"
               mkdir -p "$APP_PATH/PlugIns"

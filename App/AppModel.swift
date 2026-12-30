@@ -115,12 +115,12 @@ final class AppModel {
         store: SubscriptionStore = .shared,
         subscriptionService: SubscriptionService? = nil,
         latencyService: LatencyService? = nil,
-        tunnelManager: TunnelManager = TunnelManager()
+        tunnelManager: TunnelManager? = nil
     ) {
         self.store = store
         self.subscriptionService = subscriptionService ?? SubscriptionService(store: store)
         self.latencyService = latencyService ?? LatencyService(store: store)
-        self.tunnelManager = tunnelManager
+        self.tunnelManager = tunnelManager ?? TunnelManager()
     }
 
     // MARK: - Derived state

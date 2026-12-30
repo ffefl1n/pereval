@@ -1,5 +1,5 @@
 import Foundation
-import NetworkExtension
+@preconcurrency import NetworkExtension
 
 enum TunnelManagerError: LocalizedError {
     case notConfigured
@@ -107,14 +107,10 @@ final class TunnelManager {
             }
             DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 3, execute: timeout)
 
-            session.sendProviderMessage(payload) { response, error in
+            session.sendProviderMessage(payload) { response in
                 guard gate.close() else { return }
                 timeout.cancel()
-                if let error {
-                    continuation.resume(throwing: error)
-                } else {
-                    continuation.resume(returning: response)
-                }
+                continuation.resume(returning: response)
             }
         }
     }

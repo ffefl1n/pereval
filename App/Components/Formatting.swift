@@ -6,7 +6,6 @@ enum DisplayFormat {
         if value < 1024 { return "\(value) Б" }
 
         let formatter = ByteCountFormatter()
-        formatter.locale = Locale(identifier: "ru_RU")
         formatter.countStyle = .binary
         formatter.allowedUnits = [.useKB, .useMB, .useGB, .useTB]
         formatter.isAdaptive = true
