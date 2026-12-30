@@ -1,0 +1,17 @@
+# Xcode / XcodeGen
+*.xcodeproj/
+*.xcworkspace/
+DerivedData/
+build/
+*.xcarchive
+*.ipa
+*.dSYM.zip
+
+# Native frameworks (downloaded/built by Scripts/*)
+Frameworks/*.xcframework/
+
+# Geo download cache (lite .dat files in Resources/Geo are kept)
+.geocache/
+
+# macOS
+.DS_Store
