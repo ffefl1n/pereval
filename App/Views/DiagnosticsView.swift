@@ -24,41 +24,37 @@ struct DiagnosticsView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            ZStack {
-                AppTheme.background.ignoresSafeArea()
+        ZStack {
+            AppTheme.background.ignoresSafeArea()
 
-                VStack(spacing: 12) {
-                    statusCard
-                        .padding(.horizontal, 16)
-
-                    Picker("Раздел диагностики", selection: $section) {
-                        ForEach(Section.allCases) { item in
-                            Text(item.rawValue).tag(item)
-                        }
-                    }
-                    .pickerStyle(.segmented)
+            VStack(spacing: 12) {
+                statusCard
                     .padding(.horizontal, 16)
 
-                    if section == .config {
-                        configPanel
-                    } else {
-                        logsPanel
+                Picker("Раздел диагностики", selection: $section) {
+                    ForEach(Section.allCases) { item in
+                        Text(item.rawValue).tag(item)
                     }
                 }
-                .padding(.top, 8)
-            }
-            .navigationTitle("Диагностика")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(.hidden, for: .navigationBar)
-            .toolbarColorScheme(.dark, for: .navigationBar)
-            .task {
-                await model.refreshDiagnostics()
-                while !Task.isCancelled {
-                    try? await Task.sleep(for: .milliseconds(500))
-                    guard !Task.isCancelled else { break }
-                    await model.refreshLog()
+                .pickerStyle(.segmented)
+                .padding(.horizontal, 16)
+
+                if section == .config {
+                    configPanel
+                } else {
+                    logsPanel
                 }
+            }
+            .padding(.top, 8)
+        }
+        .navigationTitle("Диагностика")
+        .navigationBarTitleDisplayMode(.inline)
+        .task {
+            await model.refreshDiagnostics()
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(500))
+                guard !Task.isCancelled else { break }
+                await model.refreshLog()
             }
         }
     }
@@ -83,7 +79,7 @@ struct DiagnosticsView: View {
             metric(
                 "Балансировщики",
                 balancerText,
-                tint: (model.runtimePreview?.balancerTags.isEmpty == false) ? AppTheme.purple : .white,
+                tint: (model.runtimePreview?.balancerTags.isEmpty == false) ? AppTheme.purple : Color.primary,
                 lines: 2
             )
             metric("Observatory", observatoryText)
@@ -128,7 +124,7 @@ struct DiagnosticsView: View {
         "↓ \(DisplayFormat.bytes(model.stats.downloadBytes))   ↑ \(DisplayFormat.bytes(model.stats.uploadBytes))"
     }
 
-    private func metric(_ title: String, _ value: String, tint: Color = .white, lines: Int = 1) -> some View {
+    private func metric(_ title: String, _ value: String, tint: Color = .primary, lines: Int = 1) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title.uppercased())
                 .font(.system(size: 9, weight: .bold))
@@ -203,7 +199,7 @@ struct DiagnosticsView: View {
                 ScrollView {
                     Text(preview.prettyJSON)
                         .font(.system(size: 11, weight: .regular, design: .monospaced))
-                        .foregroundStyle(Color.white.opacity(0.86))
+                        .foregroundStyle(.primary)
                         .textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(12)
@@ -244,7 +240,7 @@ struct DiagnosticsView: View {
                         .padding(.top, 2)
                     Text(warning)
                         .font(.caption2)
-                        .foregroundStyle(.white.opacity(0.9))
+                        .foregroundStyle(.primary)
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 0)
                 }
@@ -323,7 +319,7 @@ struct DiagnosticsView: View {
                     ScrollView {
                         Text(filteredLog)
                             .font(.system(size: 11, weight: .regular, design: .monospaced))
-                            .foregroundStyle(Color.white.opacity(0.86))
+                            .foregroundStyle(.primary)
                             .textSelection(.enabled)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(12)

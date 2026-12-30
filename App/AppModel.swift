@@ -4,8 +4,22 @@ import Observation
 
 enum AppTab: Hashable {
     case home
-    case locations
-    case diagnostics
+    case servers
+    case subscriptions
+    case settings
+}
+
+/// Portable JSON backup of the subscription list.
+struct BackupSubscription: Codable, Sendable {
+    var url: URL
+    var title: String
+    var updateIntervalHours: Int?
+}
+
+struct BackupPayload: Codable, Sendable {
+    var version: Int
+    var exportedAt: Date
+    var subscriptions: [BackupSubscription]
 }
 
 enum BannerStyle: Equatable {
@@ -58,6 +72,7 @@ final class AppModel {
     var subscriptions: [Subscription] = []
     var profilesBySubscription: [String: [ProfileMeta]] = [:]
     var state = AppState()
+    var deviceHWID: String = ""
 
     /// Set when the App Group container itself is unavailable (missing entitlement).
     var appGroupError: String?
@@ -121,6 +136,7 @@ final class AppModel {
         self.subscriptionService = subscriptionService ?? SubscriptionService(store: store)
         self.latencyService = latencyService ?? LatencyService(store: store)
         self.tunnelManager = tunnelManager ?? TunnelManager()
+        self.deviceHWID = DeviceIdentity.currentHWID()
     }
 
     // MARK: - Derived state
@@ -392,8 +408,8 @@ final class AppModel {
 
     private func connect() async {
         guard activeProfile != nil, activeSubscription != nil else {
-            showBanner("Сначала добавьте подписку и выберите локацию.", style: .warning)
-            selectedTab = .locations
+            showBanner("Сначала добавьте подписку и выберите сервер.", style: .warning)
+            selectedTab = .subscriptions
             return
         }
 
@@ -494,12 +510,12 @@ final class AppModel {
 
     /// Adds (or refreshes) a subscription. Returns `nil` on success or a user-facing
     /// error message for the "add subscription" sheet.
-    func addSubscription(urlString: String) async -> String? {
+    func addSubscription(urlString: String, title: String? = nil) async -> String? {
         guard !isSubscriptionOperationRunning else {
             return "Дождитесь завершения текущей операции с подписками."
         }
         guard let url = Self.normalizedSubscriptionURL(from: urlString) else {
-            return "Некорректная ссылка. Укажите http(s)-URL подписки."
+            return "Некорректный адрес ссылки подписки."
         }
 
         isAddingSubscription = true
@@ -507,10 +523,17 @@ final class AppModel {
 
         do {
             let snapshot = try await subscriptionService.refresh(url: url)
+            let trimmedTitle = title?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            if !trimmedTitle.isEmpty {
+                var updated = snapshot.subscription
+                updated.title = trimmedTitle
+                _ = try store.upsertSubscription(updated)
+            }
             try reloadFromDisk(saveNormalizedState: true)
             await refreshRuntimePreview()
 
-            var text = "Подписка «\(snapshot.subscription.title)» добавлена: локаций \(snapshot.profiles.count)"
+            let displayTitle = trimmedTitle.isEmpty ? snapshot.subscription.title : trimmedTitle
+            var text = "Подписка «\(displayTitle)» добавлена: узлов \(snapshot.profiles.count)"
             if snapshot.subscription.skippedCount > 0 {
                 text += ", пропущено элементов: \(snapshot.subscription.skippedCount)"
             }
@@ -519,6 +542,110 @@ final class AppModel {
         } catch {
             return error.localizedDescription
         }
+    }
+
+    // MARK: - Device identity
+
+    /// Saves a user-supplied UUID as the persistent HWID. Returns an error message on failure.
+    func setDeviceHWID(_ raw: String) -> String? {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let uuid = UUID(uuidString: trimmed) else {
+            return "Укажите корректный UUID."
+        }
+        let normalized = uuid.uuidString
+        guard DeviceIdentity.save(normalized) else {
+            return "Не удалось сохранить HWID."
+        }
+        deviceHWID = normalized
+        showBanner("HWID сохранён", style: .success)
+        return nil
+    }
+
+    // MARK: - Backup
+
+    func makeBackupData() -> Data? {
+        let payload = BackupPayload(
+            version: 1,
+            exportedAt: Date(),
+            subscriptions: subscriptions.map {
+                BackupSubscription(
+                    url: $0.url,
+                    title: $0.title,
+                    updateIntervalHours: $0.updateIntervalHours
+                )
+            }
+        )
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+        encoder.dateEncodingStrategy = .iso8601
+        return try? encoder.encode(payload)
+    }
+
+    /// Restores subscriptions from a backup by re-fetching each subscription URL.
+    /// Returns a user-facing error only for unrecoverable failures.
+    func importBackup(data: Data) async -> String? {
+        guard !isSubscriptionOperationRunning else {
+            return "Дождитесь завершения текущей операции с подписками."
+        }
+
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        let payload: BackupPayload
+        do {
+            payload = try decoder.decode(BackupPayload.self, from: data)
+        } catch {
+            return "Некорректный файл резервной копии: \(error.localizedDescription)"
+        }
+        guard !payload.subscriptions.isEmpty else {
+            return "В резервной копии нет подписок."
+        }
+
+        let existingByURL = Dictionary(
+            subscriptions.map { ($0.url.absoluteString, $0.id) },
+            uniquingKeysWith: { first, _ in first }
+        )
+
+        isRefreshingAll = true
+        defer { isRefreshingAll = false }
+
+        var restored = 0
+        var failures: [String] = []
+
+        for item in payload.subscriptions {
+            do {
+                let snapshot = try await subscriptionService.refresh(
+                    url: item.url,
+                    existingSubscriptionID: existingByURL[item.url.absoluteString]
+                )
+                let trimmedTitle = item.title.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !trimmedTitle.isEmpty && trimmedTitle != snapshot.subscription.title {
+                    var updated = snapshot.subscription
+                    updated.title = trimmedTitle
+                    _ = try store.upsertSubscription(updated)
+                }
+                restored += 1
+            } catch {
+                failures.append("\(item.title): \(error.localizedDescription)")
+            }
+        }
+
+        do {
+            try reloadFromDisk(saveNormalizedState: true)
+            await refreshRuntimePreview()
+        } catch {
+            return "Не удалось сохранить восстановленные подписки: \(error.localizedDescription)"
+        }
+
+        if failures.isEmpty {
+            showBanner("Резервная копия успешно восстановлена!", style: .success)
+        } else {
+            let first = failures.first ?? ""
+            showBanner(
+                "Восстановлено: \(restored), с ошибкой: \(failures.count). \(first)",
+                style: .warning
+            )
+        }
+        return nil
     }
 
     func refreshSubscription(_ subscription: Subscription) async {

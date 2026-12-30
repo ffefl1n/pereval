@@ -7,23 +7,29 @@ struct RootView: View {
         @Bindable var model = model
 
         TabView(selection: $model.selectedTab) {
-            HomeView()
+            DashboardView()
                 .tabItem {
                     Label("Главная", systemImage: "shield.lefthalf.filled")
                 }
                 .tag(AppTab.home)
 
-            LocationsView()
+            ServerListView()
                 .tabItem {
-                    Label("Локации", systemImage: "list.bullet.rectangle.portrait")
+                    Label("Серверы", systemImage: "server.rack")
                 }
-                .tag(AppTab.locations)
+                .tag(AppTab.servers)
 
-            DiagnosticsView()
+            SubscriptionView()
                 .tabItem {
-                    Label("Диагностика", systemImage: "waveform.path.ecg.rectangle")
+                    Label("Подписки", systemImage: "antenna.radiowaves.left.and.right")
                 }
-                .tag(AppTab.diagnostics)
+                .tag(AppTab.subscriptions)
+
+            SettingsView()
+                .tabItem {
+                    Label("Настройки", systemImage: "gearshape")
+                }
+                .tag(AppTab.settings)
         }
         .tint(AppTheme.accent)
         .overlay(alignment: .top) {
@@ -41,7 +47,6 @@ struct RootView: View {
                 ErrorStrip(text: appGroupError)
             }
         }
-        .preferredColorScheme(.dark)
         .task {
             await model.bootstrap()
         }

@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 extension BannerStyle {
     var tint: Color {
@@ -34,7 +35,7 @@ struct BannerView: View {
 
             Text(message.text)
                 .font(.footnote.weight(.medium))
-                .foregroundStyle(.white)
+                .foregroundStyle(.primary)
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
 
@@ -43,7 +44,7 @@ struct BannerView: View {
             Button(action: onDismiss) {
                 Image(systemName: "xmark")
                     .font(.caption.weight(.bold))
-                    .foregroundStyle(.white.opacity(0.65))
+                    .foregroundStyle(.secondary)
                     .padding(4)
             }
             .buttonStyle(.plain)
@@ -53,18 +54,13 @@ struct BannerView: View {
         .padding(.vertical, 12)
         .background(
             RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(AppTheme.bannerFill)
-        )
-        .background(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(message.style.tint.opacity(0.16))
-                .padding(1)
+                .fill(Color(uiColor: .secondarySystemBackground))
         )
         .overlay(
             RoundedRectangle(cornerRadius: 16, style: .continuous)
                 .strokeBorder(message.style.tint.opacity(0.45), lineWidth: 1)
         )
-        .shadow(color: .black.opacity(0.35), radius: 14, y: 6)
+        .shadow(color: .black.opacity(0.18), radius: 12, y: 4)
         .padding(.horizontal, 12)
     }
 }
@@ -79,14 +75,14 @@ struct ErrorStrip: View {
                 .foregroundStyle(AppTheme.amber)
             Text(text)
                 .font(.caption.weight(.medium))
-                .foregroundStyle(.white)
+                .foregroundStyle(.primary)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(AppTheme.red.opacity(0.24))
+        .background(Color(uiColor: .secondarySystemBackground))
         .overlay(alignment: .bottom) {
             Rectangle().fill(AppTheme.red.opacity(0.45)).frame(height: 1)
         }
