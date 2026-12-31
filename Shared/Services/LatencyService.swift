@@ -47,7 +47,8 @@ final class LatencyService: @unchecked Sendable {
                 results[item.id] = .failure("в конфигурации нет подходящего proxy-outbound для проверки")
                 continue
             }
-            let rawJSON = String(decoding: item.rawJSON, as: UTF8.self)
+            let rawJSON = XrayConfigAdapter.libXrayCompatibleJSON(item.rawJSON)
+                ?? String(decoding: item.rawJSON, as: UTF8.self)
             batch.append((item.id, rawJSON, tag))
         }
         guard !batch.isEmpty else { return results }

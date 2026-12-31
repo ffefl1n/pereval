@@ -43,10 +43,11 @@ struct AdaptedXrayConfig {
 /// Takes exactly one raw Xray configuration from the subscription and prepares it for
 /// running inside `NEPacketTunnelProvider`:
 ///
-///   * `outbounds`, `routing`, `balancers`, `observatory`, `dns`, `policy` and every other
-///     section that is not explicitly listed below are preserved untouched, so internal
-///     `loopback` chains, `observatory` + balancers (`leastLoad` / `leastPing` / `roundRobin`)
-///     and DNS/policy logic keep working exactly as the subscription author intended.
+///   * `outbounds` (after flattening the legacy nested `settings.vnext` / `settings.servers`
+///     schemas removed in Xray v26), `routing`, `balancers`, `observatory`, `dns`, `policy`
+///     and every other section that is not explicitly listed below are preserved untouched,
+///     so internal `loopback` chains, `observatory` + balancers (`leastLoad` / `leastPing` /
+///     `roundRobin`) and DNS/policy logic keep working exactly as the subscription author intended.
 ///   * `inbounds` is replaced with a single local SOCKS5 inbound on 127.0.0.1:10808
 ///     (`udp: true`, sniffing enabled) — HevSocks5Tunnel forwards the TUN traffic into it.
 ///   * `log` is forced to `warning` with access log disabled (stderr is redirected to a file
@@ -79,6 +80,144 @@ enum XrayConfigAdapter {
         ]
     }
 
+    private static let protocolsUsingVnext: Set<String> = ["vless", "vmess"]
+    private static let protocolsUsingServers: Set<String> = ["trojan", "shadowsocks", "socks", "http"]
+
+    /// Xray-core v26 removed the nested outbound schemas:
+    ///   * VLESS / VMess: `settings.vnext[0]` + `users[0]` → flat `settings`
+    ///     (`address`, `port`, `id`, `encryption`, `flow`, …);
+    ///   * Trojan / Shadowsocks / SOCKS / HTTP: `settings.servers[0]` → flat
+    ///     `settings` (`address`, `port`, credentials, … directly in `settings`).
+    ///
+    /// Subscriptions built by Happ / v2rayN still contain the old nested form,
+    /// so the adapter flattens it before handing the config to LibXray.
+    /// Returns human-readable warnings for diagnostics.
+    @discardableResult
+    static func migrateLegacyOutboundSettings(in root: inout [String: Any]) -> [String] {
+        guard let rawOutbounds = root["outbounds"] as? [Any] else { return [] }
+
+        var outbounds = rawOutbounds
+        var warnings: [String] = []
+        var changed = false
+
+        for index in outbounds.indices {
+            guard var outbound = outbounds[index] as? [String: Any],
+                  let rawProtocol = outbound["protocol"] as? String,
+                  let settings = outbound["settings"] as? [String: Any] else {
+                continue
+            }
+            let proto = rawProtocol.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            let listKey: String
+            if protocolsUsingVnext.contains(proto) {
+                listKey = "vnext"
+            } else if protocolsUsingServers.contains(proto) {
+                listKey = "servers"
+            } else {
+                continue
+            }
+            guard let rawList = settings[listKey],
+                  let entries = rawList as? [[String: Any]],
+                  let first = entries.first else {
+                continue
+            }
+
+            let tag = (outbound["tag"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? "#\(index)"
+            var flat = settings
+            flat.removeValue(forKey: listKey)
+
+            if listKey == "vnext" {
+                if entries.count > 1 {
+                    warnings.append(
+                        "Outbound «\(tag)» (\(proto)): в settings.vnext \(entries.count) серверов, "
+                        + "Xray v26 поддерживает один — оставлен первый."
+                    )
+                }
+                for (key, value) in first where key != "users" {
+                    flat[key] = value
+                }
+                if let users = first["users"] as? [[String: Any]] {
+                    if users.count > 1 {
+                        warnings.append(
+                            "Outbound «\(tag)» (\(proto)): в settings.vnext.users \(users.count) пользователей, "
+                            + "Xray v26 поддерживает одного — оставлен первый."
+                        )
+                    }
+                    if let user = users.first {
+                        for (key, value) in user {
+                            // VMess AEAD no longer uses alterId.
+                            if proto == "vmess" && key == "alterId" { continue }
+                            flat[key] = value
+                        }
+                    }
+                }
+            } else if proto == "socks" || proto == "http" {
+                if entries.count > 1 {
+                    warnings.append(
+                        "Outbound «\(tag)» (\(proto)): в settings.servers \(entries.count) серверов, "
+                        + "Xray v26 поддерживает один — оставлен первый."
+                    )
+                }
+                for (key, value) in first where key != "users" {
+                    flat[key] = value
+                }
+                if let users = first["users"] as? [[String: Any]] {
+                    if users.count > 1 {
+                        warnings.append(
+                            "Outbound «\(tag)» (\(proto)): в settings.servers.users \(users.count) пользователей, "
+                            + "Xray v26 поддерживает одного — оставлен первый."
+                        )
+                    }
+                    if let user = users.first {
+                        for (key, value) in user {
+                            flat[key] = value
+                        }
+                    }
+                }
+            } else {
+                // Trojan / Shadowsocks: all fields already live in each server entry.
+                if entries.count > 1 {
+                    warnings.append(
+                        "Outbound «\(tag)» (\(proto)): в settings.servers \(entries.count) серверов, "
+                        + "Xray v26 поддерживает один — оставлен первый."
+                    )
+                }
+                for (key, value) in first {
+                    // Trojan flow was removed in Xray v26.
+                    if proto == "trojan" && key == "flow" { continue }
+                    flat[key] = value
+                }
+            }
+
+            outbound["settings"] = flat
+            outbounds[index] = outbound
+            changed = true
+            warnings.append(
+                "Outbound «\(tag)» (\(proto)): устаревший settings.\(listKey) преобразован в плоский settings."
+            )
+        }
+
+        if changed {
+            root["outbounds"] = outbounds
+        }
+        return warnings
+    }
+
+    /// Returns a JSON string compatible with LibXray for auxiliary calls that
+    /// bypass `adapt` (for example `pingBatch`): only legacy outbound settings
+    /// are migrated; inbounds/env/routing are left as-is.
+    static func libXrayCompatibleJSON(_ rawProfile: Data) -> String? {
+        guard let parsed = try? JSONSerialization.jsonObject(with: rawProfile, options: [.fragmentsAllowed]),
+              var root = parsed as? [String: Any] else {
+            return nil
+        }
+        migrateLegacyOutboundSettings(in: &root)
+        guard let data = try? JSONSerialization.data(withJSONObject: root, options: []),
+              let json = String(data: data, encoding: .utf8) else {
+            return nil
+        }
+        return json
+    }
+
     static func adapt(
         rawProfile: Data,
         assetDirectory: String,
@@ -94,14 +233,16 @@ enum XrayConfigAdapter {
             throw XrayConfigAdapterError.notJSONObject("корень конфигурации должен быть JSON-объектом")
         }
 
-        // outbounds is mandatory; the section itself stays untouched.
+        // outbounds is mandatory; only the removed nested settings schema is migrated below.
         guard let rawOutbounds = root["outbounds"] else {
             throw XrayConfigAdapterError.missingOutbounds
         }
         guard let outbounds = rawOutbounds as? [Any], !outbounds.isEmpty else {
             throw XrayConfigAdapterError.emptyOutbounds
         }
-        let outboundDictionaries = outbounds.compactMap { $0 as? [String: Any] }
+        let migrationWarnings = migrateLegacyOutboundSettings(in: &root)
+        let migratedOutbounds = (root["outbounds"] as? [Any]) ?? outbounds
+        let outboundDictionaries = migratedOutbounds.compactMap { $0 as? [String: Any] }
 
         let originalInbounds = (root["inbounds"] as? [[String: Any]]) ?? []
         let originalInboundTags = originalInbounds.compactMap { $0["tag"] as? String }
@@ -154,7 +295,7 @@ enum XrayConfigAdapter {
         }
 
         // 6. Diagnostics: warn about rules that silently stop matching after adaptation.
-        var warnings: [String] = []
+        var warnings: [String] = migrationWarnings
         var replacedInboundTags: [String] = []
 
         if let routing = root["routing"] as? [String: Any], let rules = routing["rules"] as? [[String: Any]] {
