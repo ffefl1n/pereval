@@ -16,7 +16,7 @@ enum PacketTunnelError: LocalizedError {
         case .profileUnreadable(let detail):
             return "Не удалось прочитать конфигурацию Xray из App Group: \(detail)"
         case .tunDescriptorUnavailable:
-            return "Не удалось получить файловый дескриптор TUN-интерфейса (packetFlow.socket.fileDescriptor)."
+            return "Не удалось получить файловый дескриптор TUN-интерфейса (KVC и поиск utun-сокета не дали результата)."
         case .tunnelSettingsTimedOut:
             return "Истекло время ожидания применения настроек TUN-интерфейса (setTunnelNetworkSettings)."
         case .tunnelSettingsFailed(let detail):
@@ -293,9 +293,25 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     }
 
     /// NEPacketTunnelProvider does not expose the utun file descriptor publicly.
-    /// Reading `socket.fileDescriptor` through KVC is the standard technique used by
-    /// tun2socks-based providers; the key is not App Store-review-safe by itself.
+    ///
+    /// On iOS 16+ `packetFlow.value(forKeyPath: "socket.fileDescriptor")` can return nil,
+    /// so fall back to the WireGuard approach: scan open descriptors for the kernel
+    /// control socket bound to `com.apple.net.utun_control`. The scan only matches
+    /// `AF_SYSTEM` sockets whose kernel-control id is the utun control id, so ordinary
+    /// TCP/UDP descriptors (Xray, stderr, etc.) are skipped.
     private func tunFileDescriptor() -> Int32? {
+        if let fd = kvcTunFileDescriptor() {
+            return fd
+        }
+        if let fd = scanUtunFileDescriptor() {
+            CoreLog.appendHeader("TUN fd получен через скан utun-сокета: fd=\(fd)")
+            return fd
+        }
+        CoreLog.appendHeader("TUN fd не найден: KVC вернул nil, скан utun-сокета без результата")
+        return nil
+    }
+
+    private func kvcTunFileDescriptor() -> Int32? {
         let value = packetFlow.value(forKeyPath: "socket.fileDescriptor")
         if let number = value as? NSNumber {
             return number.int32Value
@@ -305,6 +321,37 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         }
         if let fd = value as? Int {
             return Int32(fd)
+        }
+        return nil
+    }
+
+    private func scanUtunFileDescriptor() -> Int32? {
+        var ctlInfo = ctl_info()
+        withUnsafeMutablePointer(to: &ctlInfo.ctl_name) {
+            $0.withMemoryRebound(to: CChar.self, capacity: MemoryLayout.size(ofValue: $0.pointee)) {
+                _ = strcpy($0, "com.apple.net.utun_control")
+            }
+        }
+
+        for fd: Int32 in 0...1024 {
+            var addr = sockaddr_ctl()
+            var length = socklen_t(MemoryLayout.size(ofValue: addr))
+            let result = withUnsafeMutablePointer(to: &addr) {
+                $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                    getpeername(fd, $0, &length)
+                }
+            }
+            if result != 0 || addr.sc_family != AF_SYSTEM {
+                continue
+            }
+            if ctlInfo.ctl_id == 0 {
+                if ioctl(fd, CTLIOCGINFO, &ctlInfo) != 0 {
+                    continue
+                }
+            }
+            if addr.sc_id == ctlInfo.ctl_id {
+                return fd
+            }
         }
         return nil
     }

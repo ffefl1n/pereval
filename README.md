@@ -271,10 +271,13 @@ Xray через `xray.location.asset`.
   с маршрутом по умолчанию, IPv6 `fd00:1::1/126` с маршрутом по умолчанию, DNS `1.1.1.1`,
   `8.8.8.8`, MTU 8500.
 - **Получение файлового дескриптора TUN.** Публичного API для utun-fd у
-  `NEPacketTunnelProvider` нет. Расширение читает `packetFlow.value(forKeyPath:
-  "socket.fileDescriptor")` (KVC). Это недокументированный приём: он работает в актуальных
-  версиях iOS, но может измениться в будущем и не гарантирует прохождение App Store Review.
-  Для sideload/TestFlight/корпоративной раздачи это стандартная практика tun2socks-клиентов.
+  `NEPacketTunnelProvider` нет. Расширение сначала пробует KVC
+  `packetFlow.value(forKeyPath: "socket.fileDescriptor")`, а если на iOS 16+ он вернул
+  `nil` — сканирует открытые дескрипторы 0…1024 и ищет kernel-control сокет
+  `com.apple.net.utun_control` (`getpeername` + `sockaddr_ctl`, подход WireGuard).
+  Это недокументированные приёмы: они работают в актуальных версиях iOS, но не
+  гарантируют прохождение App Store Review. Для sideload/TestFlight/корпоративной
+  раздачи это стандартная практика tun2socks-клиентов.
 - `HevTunnel.start(tunFD:)` не блокирует вызывающий поток: блокирующий C-вызов уходит на
   отдельную последовательную очередь. `stop()` выставляет флаг, вызывает
   `hev_socks5_tunnel_quit()` и ждёт завершения C-вызова (до 3 с), чтобы повторный старт в
