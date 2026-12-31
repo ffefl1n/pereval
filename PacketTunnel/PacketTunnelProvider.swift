@@ -2,6 +2,10 @@ import Darwin
 import Foundation
 import NetworkExtension
 
+/// C helper in TunnelFileDescriptor.c (see sys/kern_control.h).
+@_silgen_name("pereval_find_utun_fd")
+private func pereval_find_utun_fd() -> Int32
+
 enum PacketTunnelError: LocalizedError {
     case noActiveProfile
     case profileUnreadable(String)
@@ -326,34 +330,8 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     }
 
     private func scanUtunFileDescriptor() -> Int32? {
-        var ctlInfo = ctl_info()
-        withUnsafeMutablePointer(to: &ctlInfo.ctl_name) {
-            $0.withMemoryRebound(to: CChar.self, capacity: MemoryLayout.size(ofValue: $0.pointee)) {
-                _ = strcpy($0, "com.apple.net.utun_control")
-            }
-        }
-
-        for fd: Int32 in 0...1024 {
-            var addr = sockaddr_ctl()
-            var length = socklen_t(MemoryLayout.size(ofValue: addr))
-            let result = withUnsafeMutablePointer(to: &addr) {
-                $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
-                    getpeername(fd, $0, &length)
-                }
-            }
-            if result != 0 || addr.sc_family != AF_SYSTEM {
-                continue
-            }
-            if ctlInfo.ctl_id == 0 {
-                if ioctl(fd, CTLIOCGINFO, &ctlInfo) != 0 {
-                    continue
-                }
-            }
-            if addr.sc_id == ctlInfo.ctl_id {
-                return fd
-            }
-        }
-        return nil
+        let fd = pereval_find_utun_fd()
+        return fd >= 0 ? fd : nil
     }
 
     // MARK: - Logging
